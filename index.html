@@ -149,7 +149,7 @@ let done=(m)=>{clearInterval(tick);st.textContent=m;btn.disabled=false;btn.textC
 if(base){let r=null,attempt=0;
 while(attempt<2){try{r=await fetch(base+'/v1/speak',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({text:t,lang:l,voice:vv})});break;}
 catch(e){attempt++;if(attempt>=2){clearInterval(tick);st.textContent='Server unreachable after retry, trying browser voice...';r=null;break;}st.textContent='Retrying...';}}
-if(r&&r.ok){try{let b=await r.blob();au.src=URL.createObjectURL(b);au.style.display='block';await au.play();done('Played from your server.');return;}catch(e){done('Audio received but this preview cannot play it. Open in Chrome.');return;}}
+if(r&&r.ok){try{let b=await r.blob();au.src=URL.createObjectURL(b);au.style.display='block';await au.play();done('Played from your server.');return;}catch(e){done('Audio received but it did not play here — try Chrome.');return;}}
 if(r&&r.status===400){let j=null;try{j=await r.json();}catch(e){}done(j&&j.detail?j.detail:'Not available for this language yet.');return;}
 if(r&&r.status===401){done('Key missing or wrong — paste your key below, then Play.');return;}
 if(r){st.textContent='Server '+r.status+', trying browser voice...';}}
