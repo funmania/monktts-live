@@ -49,7 +49,7 @@ audio{width:100%;margin-top:12px}
 <div class="pill">Free trial &middot; 50 calls &middot; no card</div>
 <div class="h1">Type. Hear.<br>Ship voice.</div>
 <p class="sub">Studio-grade Indian and global voices from one clean API. Pick a language, type, press play. Testers try free here, then keep the same key when they pay.</p>
-<div class="ctaRow"><button class="btn btnP" onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">Try voices now</button><button class="btn btnG" onclick="document.getElementById('api').scrollIntoView({behavior:'smooth'})">Get API key</button></div>
+<div class="ctaRow"><button class="btn btnP" onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">Try voices now</button><button class="btn btnG" onclick="getKeyAndPlay()">Get API key</button></div>
 </div>
 <div class="card">
 <h3 style="margin:4px 0 6px">Live playground</h3>
@@ -140,6 +140,9 @@ let t=ta.value.trim(),l=sel.value||'en';if(!t){st.textContent='Type something fi
 let vv=(typeof vsel!=='undefined'&&vsel)?vsel.value:'default';
 btn.disabled=true;btn.textContent='Playing...';
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim();
+if(!key){st.textContent='Getting your trial key first...';key=await trialKey()||'';
+if(!key){btn.disabled=false;btn.textContent='Play';return;}
+document.getElementById('key').value=key;}
 st.textContent='Speaking '+l+'...';
 let t0=Date.now(),tick=setInterval(()=>{st.textContent='Working... '+Math.round((Date.now()-t0)/1000)+'s';},1000);
 let done=(m)=>{clearInterval(tick);st.textContent=m;btn.disabled=false;btn.textContent='Play';};
@@ -179,11 +182,16 @@ document.getElementById('play').onclick=speak;
 function genKey(){document.getElementById('keyout').textContent='Need more than a trial? Paid minutes are ₹0.25/min — ask in chat.';}
 async function trialKey(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),ks=document.getElementById('keystatus');
-if(!base){ks.textContent='Waiting for server address...';return;}
+if(!base){ks.textContent='Waiting for server address...';return null;}
 ks.textContent='Issuing your trial key...';
 try{let r=await fetch(base+'/v1/keys/trial',{method:'POST'});let j=await r.json();
-if(!r.ok){ks.textContent='Could not issue key: '+(j.detail||r.status);return;}
-document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';}catch(e){ks.textContent='Server unreachable. Try again in a bit.';}}
+if(!r.ok){ks.textContent='Could not issue key: '+(j.detail||r.status);return null;}
+document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';return j.key;}catch(e){ks.textContent='Server unreachable. Try again in a bit.';return null;}}
+async function getKeyAndPlay(){
+document.getElementById('play').scrollIntoView({behavior:'smooth'});
+let k=document.getElementById('key').value.trim();
+if(!k){k=await trialKey()||'';}
+if(k)speak();}
 async function buy(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim();
 let ps=document.getElementById('paystatus');
