@@ -59,6 +59,8 @@ audio{width:100%;margin-top:12px}
 <audio id="audio" controls style="display:none"></audio>
 <p class="muted" id="status">Pick a language on the right, then Play.</p>
 <div class="row"><input id="base" placeholder="API base, e.g. https://your-tunnel.loca.lt"><input id="key" placeholder="Paste your key, e.g. tts_test_..."></div>
+<div class="row"><button class="btn btnG" onclick="trialKey()">Get a free trial key</button></div>
+<p class="muted" id="keystatus">No key yet — get one free (10 calls, 3 per day), then press Play.</p>
 <p class="muted">Paste your key below — ask for one in chat if you don't have it. Then press Play.</p>
 </div>
 </div>
@@ -174,7 +176,14 @@ o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.65);
 st.textContent=msg+' (tone played so you know Play works.)';
 }catch(e){st.textContent=msg;}}
 document.getElementById('play').onclick=speak;
-function genKey(){document.getElementById('keyout').textContent='Ask us for a key like tts_test_... 50 free calls, then ₹0.25/min. Send your tunnel URL request in chat.';}
+function genKey(){document.getElementById('keyout').textContent='Need more than a trial? Paid minutes are ₹0.25/min — ask in chat.';}
+async function trialKey(){
+let base=document.getElementById('base').value.trim().replace(/\/$/,''),ks=document.getElementById('keystatus');
+if(!base){ks.textContent='Waiting for server address...';return;}
+ks.textContent='Issuing your trial key...';
+try{let r=await fetch(base+'/v1/keys/trial',{method:'POST'});let j=await r.json();
+if(!r.ok){ks.textContent='Could not issue key: '+(j.detail||r.status);return;}
+document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';}catch(e){ks.textContent='Server unreachable. Try again in a bit.';}}
 async function buy(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim();
 let ps=document.getElementById('paystatus');
