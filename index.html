@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monk TTS — Neural TTS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#08090d;color:#f2f3f7}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 22px 80px}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 22px}
+.logo{font-weight:800;letter-spacing:.2px;font-size:20px}.logo span{background:linear-gradient(90deg,#a78bfa,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{font-size:12px;border:1px solid #2a2e3a;border-radius:999px;padding:6px 12px;color:#b9bfd0;background:#11141b}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;margin:10px 0 18px}
+@media(max-width:800px){.hero{grid-template-columns:1fr}}
+.h1{font-size:52px;line-height:1.02;margin:8px 0 12px;font-weight:800;letter-spacing:-1.5px}
+.sub{color:#a9b0c4;font-size:16px;line-height:1.6;max-width:520px}
+.ctaRow{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:13px 18px;font-weight:700;font-size:14px;cursor:pointer}
+.btnP{background:linear-gradient(90deg,#8b5cf6,#06b6d4);color:#fff}
+.btnG{background:#161a23;color:#e8ebf3;border:1px solid #2a2e3a}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:20px;backdrop-filter:blur(12px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{padding:14px}.stat b{font-size:22px;display:block}.stat span{color:#9aa3b8;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+textarea{width:100%;min-height:130px;background:#0c0f16;border:1px solid #262b38;color:#fff;border-radius:14px;padding:14px;font-size:15px;line-height:1.6;outline:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+select,input{background:#0c0f16;border:1px solid #262b38;color:#fff;border-radius:12px;padding:12px;font-size:14px}
+select{flex:1;min-width:180px}input{flex:1;min-width:200px}
+.voices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+@media(max-width:800px){.voices{grid-template-columns:repeat(2,1fr)}}
+.v{padding:12px;border-radius:14px;border:1px solid #262b38;background:#0e121a;cursor:pointer;text-align:left;color:#fff}
+.v.active{border-color:#8b5cf6;box-shadow:0 0 0 1px #8b5cf6 inset}
+.v b{display:block;font-size:14px}.v span{color:#9aa3b8;font-size:12px}
+audio{width:100%;margin-top:12px}
+.price{font-size:44px;font-weight:800;letter-spacing:-1px}
+.muted{color:#9aa3b8;font-size:13px;line-height:1.6}
+.kbd{font-family:monospace;background:#000;padding:3px 8px;border-radius:8px;border:1px solid #2a2e3a}
+.footer{margin-top:26px;color:#7d859c;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="nav"><div class="logo">Monk <span>TTS</span></div><div class="pill">22 languages &bull; pay per minute</div></div>
+
+<div class="hero">
+<div>
+<div class="pill">Free trial &middot; 50 calls &middot; no card</div>
+<div class="h1">Type. Hear.<br>Ship voice.</div>
+<p class="sub">Studio-grade Indian and global voices from one clean API. Pick a language, type, press play. Testers try free here, then keep the same key when they pay.</p>
+<div class="ctaRow"><button class="btn btnP" onclick="document.getElementById('play').scrollIntoView({behavior:'smooth'})">Try voices now</button><button class="btn btnG" onclick="document.getElementById('api').scrollIntoView({behavior:'smooth'})">Get API key</button></div>
+</div>
+<div class="card">
+<h3 style="margin:4px 0 6px">Live playground</h3>
+<p class="muted">Uses your server when set. This preview pane has no voice engine, so for sound here open the file in Chrome or add your API base below.</p>
+<textarea id="text">नमस्ते! संगीत की तरह ज़िंदगी भी खूबसूरत होती है, बस इसे सही ताल में जीना आना चाहिए।</textarea>
+<div class="row"><select id="lang"></select><select id="voice" style="max-width:130px"><option value="default">Auto voice</option></select><button class="btn btnP" id="play">Play</button></div>
+<audio id="audio" controls style="display:none"></audio>
+<p class="muted" id="status">Pick a language on the right, then Play.</p>
+<div class="row"><input id="base" placeholder="API base, e.g. https://your-tunnel.loca.lt"><input id="key" placeholder="Paste your key, e.g. tts_test_..."></div>
+<p class="muted">First visit to the link may ask for a tunnel password — enter the IP it shows you. Then Play works.</p>
+</div>
+</div>
+
+<div class="stats">
+<div class="card stat"><b>22</b><span>languages, one endpoint</span></div>
+<div class="card stat"><b>Fast</b><span>tuned for speed</span></div>
+<div class="card stat"><b>&#8377;0.25 / min</b><span>about $0.003 / min</span></div>
+<div class="card stat"><b>50 free</b><span>calls, then pay to continue</span></div>
+</div>
+
+<div class="grid2" id="api">
+<div class="card">
+<h3>All voices</h3>
+<p class="muted">One endpoint. Send text plus language. Click to load a sample line.</p>
+<div class="voices" id="voices"></div>
+</div>
+<div class="card">
+<h3>Pricing that stays boring</h3>
+<div class="price">&#8377;0.25 <span style="font-size:16px;color:#9aa3b8">/ minute</span></div>
+<p class="muted">About $0.003 per minute. Counted from audio made, not characters sent. Roughly 800 characters make a minute.</p>
+<p class="muted">Example: 4,000 characters &approx; 5 minutes &approx; &#8377;1.25</p>
+<pre class="kbd">POST /v1/speak
+Authorization: Bearer YOUR_KEY
+{"text":"namaste","lang":"hi"}</pre>
+<p class="muted">401 means bad key. 402 means trial over, top up to continue. <span id="calc"></span></p>
+<div class="row"><button class="btn btnG" onclick="genKey()">Create test key format</button></div>
+<p class="muted" id="keyout"></p>
+<div class="row"><input id="mins" type="number" min="1" max="10000" value="60" style="max-width:120px"><button class="btn btnP" onclick="buy()">Buy minutes</button></div>
+<p class="muted" id="paystatus"></p>
+</div>
+</div>
+<p class="footer">Monk TTS &middot; Hindi, Bengali, Marathi, Tamil, Telugu plus English and 17 more.</p>
+</div>
+<script>
+const LANGS=[
+["hi","Hindi","नमस्ते! यह आवाज़ अब आपके प्रोडक्ट में बोलेगी।"],
+["bn","Bengali","নমস্কার! এখন আপনার প্রোডাক্ট কথা বলতে পারে।"],
+["mr","Marathi","नमस्कार! हा आवाज आता तुमच्या प्रॉडक्टमध्ये बोलेल।"],
+["te","Telugu","నమస్తే! ఈ వాయిస్ ఇప్పుడు మీ ప్రోడక్ట్‌లో మాట్లాడుతుంది."],
+["ta","Tamil","வணக்கம்! இந்தக் குரல் இப்போது உங்கள் தயாரிப்பில் பேசும்."],
+["gu","Gujarati","Namaste! Aa avaj have tamara product ma bolshe."],
+["kn","Kannada","ನಮಸ್ಕಾರ! ಈ ಧ್ವನಿ ಈಗ ನಿಮ್ಮ ಉತ್ಪನ್ನದಲ್ಲಿ ಮಾತನಾಡುತ್ತದೆ."],
+["ml","Malayalam","നമസ്കാരം! ഈ ശബ്ദം ഇപ്പോൾ നിങ്ങളുടെ ഉൽപ്പന്നത്തിൽ സംസാരിക്കും."],
+["or","Odia","Namaskar! E swara ebe apananka product re kahiba."],
+["pa","Punjabi","Sat sri akal! Eh avaz hun tuhade product vich bolegi."],
+["as","Assamese","Nomoskar! Ei mat etiya apunar productot koboo."],
+["ur","Urdu","Assalam! Yeh awaz ab aapke product mein bolegi."],
+["en","English","Good morning. This voice is ready for your launch today."],
+["ja","Japanese","Konnichiwa. Kono koe wa mou junbi desu."],
+["ko","Korean","Annyeonghaseyo. I eumseong-eul jigeum sayonghaseyo."],
+["es","Spanish","Hola. Esta voz ya esta lista para tu producto."],
+["fr","French","Bonjour. Cette voix est prete pour votre produit."],
+["de","German","Guten Tag. Diese Stimme ist bereit."],
+["pt","Portuguese","Ola. Esta voz ja esta pronta."],
+["ru","Russian","Zdravstvuyte. Etot golos gotov k rabote."],
+["ar","Arabic","Marhaban. Hathal sawt jahiz alaan."],
+["tr","Turkish","Merhaba. Bu ses artik hazir."]];
+const sel=document.getElementById('lang'),box=document.getElementById('voices'),ta=document.getElementById('text'),au=document.getElementById('audio'),st=document.getElementById('status'),vsel=document.getElementById('voice');
+let VOICECAT={};
+const VOICE_EXTRA=[["Rudra","M1","male"],["Bhairav","M2","male"],["Kabir","M3","male"],["Dev","M5","male"],["Tara","F2","female"],["Riya","F3","female"],["Sana","F4","female"],["Ira","F5","female"]];
+function withExtra(lang,list){let have=new Set(list.map(v=>v.id));let out=list.slice();VOICE_EXTRA.forEach(e=>{if(!have.has(e[1]))out.push({id:e[1],name:e[0],gender:e[2]});});return out;}
+async function loadVoices(){try{let base=document.getElementById('base').value.trim().replace(/\/$/,'');if(!base)return;let r=await fetch(base+'/v1/voices');if(!r.ok)return;let j=await r.json();VOICECAT=j.voices||{};refreshVoices();}catch(e){}}
+function refreshVoices(){let l=sel.value||'en';let list=(VOICECAT[l]&&VOICECAT[l].length)?VOICECAT[l]:((PERSONAS[l]||[]).map(p=>({id:p[1],name:p[0],gender:p[2]})));if(!/_(f|m)$/.test((list[0]||{}).id||'')&&list.length)list=withExtra(l,list);vsel.innerHTML='';if(!list.length){let o=document.createElement('option');o.value='default';o.textContent='Auto voice';vsel.appendChild(o);return;}list.forEach(v=>{let o=document.createElement('option');o.value=v.id;o.textContent=v.name+' — '+v.gender;vsel.appendChild(o);});}
+function resolveBase(){try{var q=new URLSearchParams(location.search).get('api');var b=document.getElementById('base');if(q){b.value=q;return Promise.resolve();}return fetch('config.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.api_base)b.value=j.api_base;}).catch(()=>{});}catch(e){return Promise.resolve();}}
+resolveBase().then(loadVoices);document.getElementById('base').addEventListener('change',()=>{loadVoices();});
+const SOON=new Set(["gu","or","pa","as","ur"]);
+const PERSONAS={hi:[["Aarav","M4","male"],["Diya","F1","female"]],en:[["Vihaan","M4","male"],["Anaya","F1","female"]],bn:[["Mishti","bn_f","female"],["Arnab","bn_m","male"]],mr:[["Gauri","mr_f","female"],["Yash","mr_m","male"]],te:[["Lahari","te_f","female"],["Aditya","te_m","male"]],ta:[["Isai","ta_f","female"],["Karthik","ta_m","male"]],kn:[["Spoorthi","kn_f","female"],["Vivek","kn_m","male"]],ml:[["Meera","ml_f","female"],["Amal","ml_m","male"]],ja:[["Haruto","M4","male"],["Sakura","F1","female"]],ko:[["Minjun","M4","male"],["Jisoo","F1","female"]],ar:[["Omar","M4","male"],["Layla","F1","female"]],es:[["Diego","M4","male"],["Lucia","F1","female"]],fr:[["Louis","M4","male"],["Camille","F1","female"]],de:[["Felix","M4","male"],["Lena","F1","female"]],pt:[["Miguel","M4","male"],["Sofia","F1","female"]],ru:[["Ivan","M4","male"],["Anastasia","F1","female"]],tr:[["Emre","M4","male"],["Zeynep","F1","female"]]};
+LANGS.forEach(([c,n,s],i)=>{let o=document.createElement('option');o.value=c;o.textContent=n+' ('+c+')'+(SOON.has(c)?' — soon':'');sel.appendChild(o);
+let b=document.createElement('button');b.className='v'+(i==0?' active':'');b.style.opacity=SOON.has(c)?'.45':'';b.innerHTML='<b>'+n+'</b><span>'+(SOON.has(c)?c+' &middot; coming soon':(PERSONAS[c]||[]).map(p=>p[0]).join(' &middot; '))+'</span>';b.onclick=()=>{document.querySelectorAll('.v').forEach(x=>x.classList.remove('active'));b.classList.add('active');sel.value=c;ta.value=s;refreshVoices();st.textContent=SOON.has(c)?n+' is coming soon. Try Hindi or English.':'Selected '+n+'. Press Play.';};box.appendChild(b);});
+sel.onchange=()=>{let f=LANGS.find(x=>x[0]==sel.value);if(f)ta.value=f[2];refreshVoices();};
+refreshVoices();
+ta.oninput=()=>{let m=Math.max(1,Math.ceil(ta.value.length/800));document.getElementById('calc').textContent='This box ~'+m+' min ~ ₹'+(m*0.25).toFixed(2)+'.';};ta.oninput();
+async function speak(){
+let btn=document.getElementById('play');
+let t=ta.value.trim(),l=sel.value||'en';if(!t){st.textContent='Type something first.';return;}
+let vv=(typeof vsel!=='undefined'&&vsel)?vsel.value:'default';
+btn.disabled=true;btn.textContent='Playing...';
+let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim();
+st.textContent='Speaking '+l+'...';
+let t0=Date.now(),tick=setInterval(()=>{st.textContent='Working... '+Math.round((Date.now()-t0)/1000)+'s';},1000);
+let done=(m)=>{clearInterval(tick);st.textContent=m;btn.disabled=false;btn.textContent='Play';};
+if(base){let r=null,attempt=0;
+while(attempt<2){try{r=await fetch(base+'/v1/speak',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({text:t,lang:l,voice:vv})});break;}
+catch(e){attempt++;if(attempt>=2){clearInterval(tick);st.textContent='Server unreachable after retry, trying browser voice...';r=null;break;}st.textContent='Retrying...';}}
+if(r&&r.ok){try{let b=await r.blob();au.src=URL.createObjectURL(b);au.style.display='block';await au.play();done('Played from your server.');return;}catch(e){done('Audio received but this preview cannot play it. Open in Chrome.');return;}}
+if(r&&r.status===400){let j=null;try{j=await r.json();}catch(e){}done(j&&j.detail?j.detail:'Not available for this language yet.');return;}
+if(r){st.textContent='Server '+r.status+', trying browser voice...';}}
+clearInterval(tick);
+let ok=false;
+try{
+if(!('speechSynthesis' in window)){throw new Error('no browser tts');}
+speechSynthesis.cancel();
+let u=new SpeechSynthesisUtterance(t);
+let map={hi:'hi-IN',bn:'bn-IN',mr:'mr-IN',te:'te-IN',ta:'ta-IN',gu:'gu-IN',kn:'kn-IN',ml:'ml-IN',or:'or-IN',pa:'pa-IN',as:'as-IN',ur:'ur-PK',en:'en-US',ja:'ja-JP',ko:'ko-KR',es:'es-ES',fr:'fr-FR',de:'de-DE',pt:'pt-BR',ru:'ru-RU',ar:'ar-SA',tr:'tr-TR'};
+u.lang=map[l]||l;
+let vs=speechSynthesis.getVoices();
+let v=vs.find(x=>x.lang&&x.lang.toLowerCase().startsWith(l));
+if(v)u.voice=v;
+u.onend=()=>{st.textContent='Played in browser ('+u.lang+'). Add API base for server voice.';btn.disabled=false;btn.textContent='Play';};
+u.onerror=()=>{chime('Browser voice is blocked in this preview. Open this file in Chrome, or set API base below for server voice.');btn.disabled=false;btn.textContent='Play';};
+speechSynthesis.speak(u);ok=true;
+setTimeout(()=>{if(btn.disabled){btn.disabled=false;btn.textContent='Play';}},8000);
+}catch(e){chime('No voice engine in this preview. Open in Chrome, or set API base below.');btn.disabled=false;btn.textContent='Play';}
+if(!ok){btn.disabled=false;btn.textContent='Play';}}
+function chime(msg){try{
+let C=window.AudioContext||window.webkitAudioContext;if(!C){st.textContent=msg;return;}
+let ctx=chime.ctx||(chime.ctx=new C());if(ctx.state==='suspended')ctx.resume();
+let o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=660;
+g.gain.setValueAtTime(0.001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.4,ctx.currentTime+0.03);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.6);
+o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.65);
+st.textContent=msg+' (tone played so you know Play works.)';
+}catch(e){st.textContent=msg;}}
+document.getElementById('play').onclick=speak;
+function genKey(){document.getElementById('keyout').textContent='Ask us for a key like tts_test_... 50 free calls, then ₹0.25/min. Send your tunnel URL request in chat.';}
+async function buy(){
+let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim();
+let ps=document.getElementById('paystatus');
+if(!base||!key){ps.textContent='Set API base and key first.';return;}
+let mins=Math.max(1,Math.min(10000,parseInt(document.getElementById('mins').value||'60',10)));
+ps.textContent='Creating order for '+mins+' min...';
+try{
+let r=await fetch(base+'/v1/pay/order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({minutes:mins})});
+let o=await r.json();if(!r.ok){ps.textContent='Order failed: '+(o.detail||r.status);return;}
+if(!o.live){ // demo mode until Razorpay keys are set on the server
+let v=await fetch(base+'/v1/pay/verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({order_id:o.order_id,payment_id:'mock_'+Date.now()})});
+let vo=await v.json();ps.textContent=v.ok?('Demo top-up done. Balance: '+vo.minutes+' min.'):('Verify failed: '+(vo.detail||v.status));return;}
+ps.textContent='Pay ₹'+(o.amount_paise/100)+' via Razorpay...';
+let s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=()=>{
+let rz=new Razorpay({key:o.razorpay_key_id,amount:o.amount_paise,currency:'INR',order_id:o.order_id,
+handler:async function(resp){let v=await fetch(base+'/v1/pay/verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({order_id:o.order_id,payment_id:resp.razorpay_payment_id,signature:resp.razorpay_signature})});
+let vo=await v.json();ps.textContent=v.ok?('Paid. Balance: '+vo.minutes+' min.'):('Verify failed: '+(vo.detail||v.status));}});
+rz.open();};document.head.appendChild(s);
+}catch(e){ps.textContent='Payment error. Server reachable?';}}
+</script>
+</body>
+</html>
