@@ -153,12 +153,14 @@ let b=document.createElement('button');b.className='v'+(i==0?' active':'');b.sty
 sel.onchange=()=>{let f=LANGS.find(x=>x[0]==sel.value);if(f)ta.value=f[2];refreshVoices();};
 refreshVoices();
 ta.oninput=()=>{let m=Math.max(1,Math.ceil(ta.value.length/800));document.getElementById('calc').textContent='This box ~'+m+' min ~ ₹'+(m*0.75).toFixed(2)+'.';};ta.oninput();
+let SES="";
+async function bearer(){let k=document.getElementById('key').value.trim();if(!k)return '';if(SES)return SES;try{let base=document.getElementById('base').value.trim().replace(/\/$/,'');if(!base)return k;let r=await fetch(base+'/v1/token',{method:'POST',headers:{'Authorization':'Bearer '+k}});if(!r.ok)return k;let j=await r.json();if(j.token)SES=j.token;return SES||k;}catch(e){return k;}}
 async function speak(){
 let btn=document.getElementById('play');
 let t=ta.value.trim(),l=sel.value||'en';if(!t){st.textContent='Type something first.';return;}
 let vv=(typeof vsel!=='undefined'&&vsel)?vsel.value:'default';
 btn.disabled=true;btn.textContent='Playing...';
-let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim();
+let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=await bearer();
 if(!key){st.textContent='Getting your trial key first...';key=await trialKey()||'';
 if(!key){btn.disabled=false;btn.textContent='Play';return;}
 document.getElementById('key').value=key;}
@@ -170,7 +172,7 @@ while(attempt<2){try{r=await fetch(base+'/v1/speak',{method:'POST',headers:{'Con
 catch(e){attempt++;if(attempt>=2){clearInterval(tick);st.textContent='Server unreachable after retry, trying browser voice...';r=null;break;}st.textContent='Retrying...';}}
 if(r&&r.ok){try{let b=await r.blob();au.src=URL.createObjectURL(b);au.style.display='block';await au.play();let wn=r.headers.get('X-Monk-Warning');done('Played from your server.'+(wn?' Note: '+wn:''));return;}catch(e){done('Audio received but it did not play here — try Chrome.');return;}}
 if(r&&r.status===400){let j=null;try{j=await r.json();}catch(e){}done(j&&j.detail?j.detail:'Not available for this language yet.');return;}
-if(r&&r.status===401){done('Key missing or wrong — paste your key below, then Play.');return;}
+if(r&&r.status===401){SES="";done('Key missing or wrong — paste your key below, then Play.');return;}
 if(r){st.textContent='Server '+r.status+', trying browser voice...';}}
 clearInterval(tick);
 let ok=false;
@@ -203,11 +205,13 @@ function setSlab(m){document.getElementById('mins').value=m;document.getElementB
 async function claimEmail(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim(),em=document.getElementById('email').value.trim(),mo=document.getElementById('meout');
 if(!base||!key){mo.textContent='Get a trial key first.';return;}
-try{let r=await fetch(base+'/v1/keys/claim',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({email:em})});let j=await r.json();mo.textContent=r.ok?('Saved: '+j.email):('Could not save: '+(j.detail||r.status));}catch(e){mo.textContent='Server unreachable.';}}
+let tok=await bearer();
+try{let r=await fetch(base+'/v1/keys/claim',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({email:em})});let j=await r.json();mo.textContent=r.ok?('Saved: '+j.email):('Could not save: '+(j.detail||r.status));}catch(e){mo.textContent='Server unreachable.';}}
 async function refreshMe(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim(),mo=document.getElementById('meout');
 if(!base||!key){mo.textContent='Get a trial key first.';return;}
-try{let r=await fetch(base+'/v1/me',{headers:{'Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'}});let j=await r.json();
+let tok=await bearer();
+try{let r=await fetch(base+'/v1/me',{headers:{'Authorization':'Bearer '+tok,'Bypass-Tunnel-Reminder':'1'}});let j=await r.json();
 if(!r.ok){mo.textContent='Could not load: '+(j.detail||r.status);return;}
 mo.textContent='Free calls: '+j.quota+' · Minutes: '+j.minutes+' · Used: '+j.calls_made+' calls, '+j.minutes_used+' min'+(j.email?' · '+j.email:'')+(j.expires_in_days?' · expires in '+j.expires_in_days+'d':'')+'.';}catch(e){mo.textContent='Server unreachable.';}}
 async function trialKey(){
