@@ -90,8 +90,27 @@ Authorization: Bearer YOUR_KEY
 <div class="row"><button class="btn btnG" onclick="genKey()">Create test key format</button></div>
 <p class="muted" id="keyout"></p>
 <div class="row"><input id="mins" type="number" min="1" max="10000" value="60" style="max-width:120px"><button class="btn btnP" onclick="buy()">Buy minutes</button></div>
+<div class="row"><button class="btn btnG" onclick="setSlab(40)">Starter 40 min ~ ₹30</button><button class="btn btnG" onclick="setSlab(200)">Creator 200 min ~ ₹150</button><button class="btn btnG" onclick="setSlab(800)">Studio 800 min ~ ₹600</button></div>
 <p class="muted" id="paystatus"></p>
 </div>
+</div>
+<div class="card">
+<h3>My usage</h3>
+<p class="muted">Your key, your balance. Add your email so receipts and top-up reminders find you.</p>
+<div class="row"><input id="email" placeholder="you@example.com"><button class="btn btnG" onclick="claimEmail()">Save email</button><button class="btn btnG" onclick="refreshMe()">Check usage</button></div>
+<p class="muted" id="meout"></p>
+</div>
+<div class="card">
+<h3>Integrate in minutes</h3>
+<pre class="kbd">POST /v1/speak {"text","lang","voice"} -&gt; audio/wav
+GET  /v1/voices    - voices per language
+GET  /v1/languages - language codes
+GET  /v1/me        - quota, minutes, usage
+POST /v1/keys/trial - free key, 10 calls
+POST /v1/keys/claim {"email"} - attach email
+POST /v1/pay/order {"minutes"} - top up
+Errors: 401 bad key, 402 pay to continue,
+400 coming soon, 429 slow down</pre>
 </div>
 <p class="footer">Monk TTS &middot; Hindi, Bengali, Marathi, Tamil, Telugu plus English and 17 more.</p>
 </div>
@@ -123,7 +142,7 @@ const sel=document.getElementById('lang'),box=document.getElementById('voices'),
 let VOICECAT={};
 const VOICE_EXTRA=[["Rudra","M1","male"],["Bhairav","M2","male"],["Kabir","M3","male"],["Dev","M5","male"],["Tara","F2","female"],["Riya","F3","female"],["Sana","F4","female"],["Ira","F5","female"]];
 function withExtra(lang,list){let have=new Set(list.map(v=>v.id));let out=list.slice();VOICE_EXTRA.forEach(e=>{if(!have.has(e[1]))out.push({id:e[1],name:e[0],gender:e[2]});});return out;}
-async function loadVoices(){try{let base=document.getElementById('base').value.trim().replace(/\/$/,'');if(!base)return;let r=await fetch(base+'/v1/voices');if(!r.ok)return;let j=await r.json();VOICECAT=j.voices||{};refreshVoices();}catch(e){}}
+async function loadVoices(){try{let base=document.getElementById('base').value.trim().replace(/\/$/,'');if(!base)return;let r=await fetch(base+'/v1/voices',{headers:{'Bypass-Tunnel-Reminder':'1'}});if(!r.ok)return;let j=await r.json();VOICECAT=j.voices||{};refreshVoices();}catch(e){}}
 function refreshVoices(){let l=sel.value||'en';let list=(VOICECAT[l]&&VOICECAT[l].length)?VOICECAT[l]:((PERSONAS[l]||[]).map(p=>({id:p[1],name:p[0],gender:p[2]})));if(!/_(f|m)$/.test((list[0]||{}).id||'')&&list.length)list=withExtra(l,list);vsel.innerHTML='';if(!list.length){let o=document.createElement('option');o.value='default';o.textContent='Auto voice';vsel.appendChild(o);return;}list.forEach(v=>{let o=document.createElement('option');o.value=v.id;o.textContent=v.name+' — '+v.gender;vsel.appendChild(o);});}
 function resolveBase(){try{var q=new URLSearchParams(location.search).get('api');var b=document.getElementById('base');if(q){b.value=q;return Promise.resolve();}return fetch('config.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.api_base)b.value=j.api_base;}).catch(()=>{});}catch(e){return Promise.resolve();}}
 resolveBase().then(loadVoices);document.getElementById('base').addEventListener('change',()=>{loadVoices();});
@@ -180,11 +199,22 @@ st.textContent=msg+' (tone played so you know Play works.)';
 }catch(e){st.textContent=msg;}}
 document.getElementById('play').onclick=speak;
 function genKey(){document.getElementById('keyout').textContent='Need more than a trial? Paid minutes are ₹0.75/min — ask in chat.';}
+function setSlab(m){document.getElementById('mins').value=m;document.getElementById('paystatus').textContent='Slab set: '+m+' min ~ ₹'+(m*0.75)+'. Press Buy minutes.';}
+async function claimEmail(){
+let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim(),em=document.getElementById('email').value.trim(),mo=document.getElementById('meout');
+if(!base||!key){mo.textContent='Get a trial key first.';return;}
+try{let r=await fetch(base+'/v1/keys/claim',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({email:em})});let j=await r.json();mo.textContent=r.ok?('Saved: '+j.email):('Could not save: '+(j.detail||r.status));}catch(e){mo.textContent='Server unreachable.';}}
+async function refreshMe(){
+let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim(),mo=document.getElementById('meout');
+if(!base||!key){mo.textContent='Get a trial key first.';return;}
+try{let r=await fetch(base+'/v1/me',{headers:{'Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'}});let j=await r.json();
+if(!r.ok){mo.textContent='Could not load: '+(j.detail||r.status);return;}
+mo.textContent='Free calls: '+j.quota+' · Minutes: '+j.minutes+' · Used: '+j.calls_made+' calls, '+j.minutes_used+' min'+(j.email?' · '+j.email:'')+(j.expires_in_days?' · expires in '+j.expires_in_days+'d':'')+'.';}catch(e){mo.textContent='Server unreachable.';}}
 async function trialKey(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),ks=document.getElementById('keystatus');
 if(!base){ks.textContent='Waiting for server address...';return null;}
 ks.textContent='Issuing your trial key...';
-try{let r=await fetch(base+'/v1/keys/trial',{method:'POST'});let j=await r.json();
+try{let r=await fetch(base+'/v1/keys/trial',{method:'POST',headers:{'Bypass-Tunnel-Reminder':'1'}});let j=await r.json();
 if(!r.ok){ks.textContent='Could not issue key: '+(j.detail||r.status);return null;}
 document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';return j.key;}catch(e){ks.textContent='Server unreachable. Try again in a bit.';return null;}}
 async function getKeyAndPlay(){
