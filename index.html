@@ -97,7 +97,7 @@ Authorization: Bearer YOUR_KEY
 <div class="card">
 <h3>My usage</h3>
 <p class="muted">Your key, your balance. Add your email so receipts and top-up reminders find you.</p>
-<div class="row"><input id="email" placeholder="you@example.com"><button class="btn btnG" onclick="claimEmail()">Save email</button><button class="btn btnG" onclick="refreshMe()">Check usage</button></div>
+<div class="row"><input id="email" placeholder="you@example.com"><button class="btn btnG" onclick="claimEmail()">Save email</button><button class="btn btnG" onclick="refreshMe()">Check usage</button><button class="btn btnG" onclick="rotateKey()">Rotate key</button></div>
 <p class="muted" id="meout"></p>
 </div>
 <div class="card">
@@ -213,7 +213,14 @@ if(!base||!key){mo.textContent='Get a trial key first.';return;}
 let tok=await bearer();
 try{let r=await fetch(base+'/v1/me',{headers:{'Authorization':'Bearer '+tok,'Bypass-Tunnel-Reminder':'1'}});let j=await r.json();
 if(!r.ok){mo.textContent='Could not load: '+(j.detail||r.status);return;}
-mo.textContent='Free calls: '+j.quota+' · Minutes: '+j.minutes+' · Used: '+j.calls_made+' calls, '+j.minutes_used+' min'+(j.email?' · '+j.email:'')+(j.expires_in_days?' · expires in '+j.expires_in_days+'d':'')+'.';}catch(e){mo.textContent='Server unreachable.';}}
+mo.textContent='Free calls: '+j.quota+' · Minutes: '+j.minutes+' · Used: '+j.calls_made+' calls, '+j.minutes_used+' min'+(j.email?' · '+j.email:'')+(j.expires_in_days?' · expires in '+j.expires_in_days+'d':'')+(j.key_last4?' · key …'+j.key_last4:'')+'.';}catch(e){mo.textContent='Server unreachable.';}}
+async function rotateKey(){
+let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim(),mo=document.getElementById('meout');
+if(!base||!key){mo.textContent='Get a trial key first.';return;}
+if(!confirm('Rotate this key? The old one stops working immediately. Copy the new key shown next.'))return;
+try{let r=await fetch(base+'/v1/keys/rotate',{method:'POST',headers:{'Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'}});let j=await r.json();
+if(!r.ok){mo.textContent='Could not rotate: '+(j.detail||r.status);return;}
+document.getElementById('key').value=j.key;SES='';mo.textContent='New key issued (ends …'+j.key.slice(-4)+'). Saved? Old key is dead.';}catch(e){mo.textContent='Server unreachable.';}}
 async function trialKey(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),ks=document.getElementById('keystatus');
 if(!base){ks.textContent='Waiting for server address...';return null;}
