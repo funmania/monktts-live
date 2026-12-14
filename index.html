@@ -68,7 +68,7 @@ audio{width:100%;margin-top:12px}
 <div class="stats">
 <div class="card stat"><b>22</b><span>languages, one endpoint</span></div>
 <div class="card stat"><b>Fast</b><span>tuned for speed</span></div>
-<div class="card stat"><b>&#8377;0.25 / min</b><span>about $0.003 / min</span></div>
+<div class="card stat"><b>&#8377;0.75 / min</b><span>about $0.009 / min</span></div>
 <div class="card stat"><b>50 free</b><span>calls, then pay to continue</span></div>
 </div>
 
@@ -80,9 +80,9 @@ audio{width:100%;margin-top:12px}
 </div>
 <div class="card">
 <h3>Pricing that stays boring</h3>
-<div class="price">&#8377;0.25 <span style="font-size:16px;color:#9aa3b8">/ minute</span></div>
-<p class="muted">About $0.003 per minute. Counted from audio made, not characters sent. Roughly 800 characters make a minute.</p>
-<p class="muted">Example: 4,000 characters &approx; 5 minutes &approx; &#8377;1.25</p>
+<div class="price">&#8377;0.75 <span style="font-size:16px;color:#9aa3b8">/ minute</span></div>
+<p class="muted">About $0.009 per minute. Counted from audio made, not characters sent. Roughly 800 characters make a minute.</p>
+<p class="muted">Example: 4,000 characters &approx; 5 minutes &approx; &#8377;3.75</p>
 <pre class="kbd">POST /v1/speak
 Authorization: Bearer YOUR_KEY
 {"text":"namaste","lang":"hi"}</pre>
@@ -133,7 +133,7 @@ LANGS.forEach(([c,n,s],i)=>{let o=document.createElement('option');o.value=c;o.t
 let b=document.createElement('button');b.className='v'+(i==0?' active':'');b.style.opacity=SOON.has(c)?'.45':'';b.innerHTML='<b>'+n+'</b><span>'+(SOON.has(c)?c+' &middot; coming soon':(PERSONAS[c]||[]).map(p=>p[0]).join(' &middot; '))+'</span>';b.onclick=()=>{document.querySelectorAll('.v').forEach(x=>x.classList.remove('active'));b.classList.add('active');sel.value=c;ta.value=s;refreshVoices();st.textContent=SOON.has(c)?n+' is coming soon. Try Hindi or English.':'Selected '+n+'. Press Play.';};box.appendChild(b);});
 sel.onchange=()=>{let f=LANGS.find(x=>x[0]==sel.value);if(f)ta.value=f[2];refreshVoices();};
 refreshVoices();
-ta.oninput=()=>{let m=Math.max(1,Math.ceil(ta.value.length/800));document.getElementById('calc').textContent='This box ~'+m+' min ~ ₹'+(m*0.25).toFixed(2)+'.';};ta.oninput();
+ta.oninput=()=>{let m=Math.max(1,Math.ceil(ta.value.length/800));document.getElementById('calc').textContent='This box ~'+m+' min ~ ₹'+(m*0.75).toFixed(2)+'.';};ta.oninput();
 async function speak(){
 let btn=document.getElementById('play');
 let t=ta.value.trim(),l=sel.value||'en';if(!t){st.textContent='Type something first.';return;}
@@ -179,7 +179,7 @@ o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.65);
 st.textContent=msg+' (tone played so you know Play works.)';
 }catch(e){st.textContent=msg;}}
 document.getElementById('play').onclick=speak;
-function genKey(){document.getElementById('keyout').textContent='Need more than a trial? Paid minutes are ₹0.25/min — ask in chat.';}
+function genKey(){document.getElementById('keyout').textContent='Need more than a trial? Paid minutes are ₹0.75/min — ask in chat.';}
 async function trialKey(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),ks=document.getElementById('keystatus');
 if(!base){ks.textContent='Waiting for server address...';return null;}
