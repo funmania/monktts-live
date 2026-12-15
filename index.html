@@ -145,9 +145,9 @@ function withExtra(lang,list){let have=new Set(list.map(v=>v.id));let out=list.s
 async function loadVoices(){try{let base=document.getElementById('base').value.trim().replace(/\/$/,'');if(!base)return;let r=await fetch(base+'/v1/voices',{headers:{'Bypass-Tunnel-Reminder':'1'}});if(!r.ok)return;let j=await r.json();VOICECAT=j.voices||{};refreshVoices();}catch(e){}}
 function refreshVoices(){let l=sel.value||'en';let list=(VOICECAT[l]&&VOICECAT[l].length)?VOICECAT[l]:((PERSONAS[l]||[]).map(p=>({id:p[1],name:p[0],gender:p[2]})));if(!/_(f|m)$/.test((list[0]||{}).id||'')&&list.length)list=withExtra(l,list);vsel.innerHTML='';if(!list.length){let o=document.createElement('option');o.value='default';o.textContent='Auto voice';vsel.appendChild(o);return;}list.forEach(v=>{let o=document.createElement('option');o.value=v.id;o.textContent=v.name+' — '+v.gender;vsel.appendChild(o);});}
 function resolveBase(){try{var q=new URLSearchParams(location.search).get('api');var b=document.getElementById('base');if(q){b.value=q;return Promise.resolve();}return fetch('config.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.api_base)b.value=j.api_base;}).catch(()=>{});}catch(e){return Promise.resolve();}}
-resolveBase().then(loadVoices);document.getElementById('base').addEventListener('change',()=>{loadVoices();checkPayments();});
-async function checkPayments(){try{let base=document.getElementById('base').value.trim().replace(/\/$/,''),ps=document.getElementById('paystatus'),b=document.querySelector('button[onclick="buy()"]');if(!base)return;let r=await fetch(base+'/v1/config');let j=await r.json();if(!j.razorpay_key_id){ps.textContent='Card payments open at launch — trial keys work now.';if(b){b.disabled=true;b.title='Payments open at launch';}}else{if(b){b.disabled=false;b.title='';}if(ps.textContent.indexOf('launch')>=0)ps.textContent='';}}catch(e){}}
-setTimeout(checkPayments,1500);
+resolveBase().then(()=>{loadVoices();checkPayments();});document.getElementById('base').addEventListener('change',()=>{loadVoices();checkPayments();});
+var PAYMENTS_UP=false;
+async function checkPayments(){try{let base=document.getElementById('base').value.trim().replace(/\/$/,''),ps=document.getElementById('paystatus');if(!base)return;let r=await fetch(base+'/v1/config');let j=await r.json();PAYMENTS_UP=!!j.razorpay_key_id;if(!PAYMENTS_UP){ps.textContent='Card payments open at launch — Buy gets you a free trial key now.';}else if(ps.textContent.indexOf('launch')>=0)ps.textContent='';}catch(e){}}
 const SOON=new Set(["gu","or","pa","as","ur"]);
 const PERSONAS={hi:[["Aarav","M4","male"],["Diya","F1","female"]],en:[["Vihaan","M4","male"],["Anaya","F1","female"]],bn:[["Mishti","bn_f","female"],["Arnab","bn_m","male"]],mr:[["Gauri","mr_f","female"],["Yash","mr_m","male"]],te:[["Lahari","te_f","female"],["Aditya","te_m","male"]],ta:[["Isai","ta_f","female"],["Karthik","ta_m","male"]],kn:[["Spoorthi","kn_f","female"],["Vivek","kn_m","male"]],ml:[["Meera","ml_f","female"],["Amal","ml_m","male"]],ja:[["Haruto","M4","male"],["Sakura","F1","female"]],ko:[["Minjun","M4","male"],["Jisoo","F1","female"]],ar:[["Omar","M4","male"],["Layla","F1","female"]],es:[["Diego","M4","male"],["Lucia","F1","female"]],fr:[["Louis","M4","male"],["Camille","F1","female"]],de:[["Felix","M4","male"],["Lena","F1","female"]],pt:[["Miguel","M4","male"],["Sofia","F1","female"]],ru:[["Ivan","M4","male"],["Anastasia","F1","female"]],tr:[["Emre","M4","male"],["Zeynep","F1","female"]]};
 LANGS.forEach(([c,n,s],i)=>{let o=document.createElement('option');o.value=c;o.textContent=n+' ('+c+')'+(SOON.has(c)?' — soon':'');sel.appendChild(o);
@@ -239,6 +239,11 @@ if(k)speak();}
 async function buy(){
 let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim();
 let ps=document.getElementById('paystatus');
+if(!PAYMENTS_UP){ // card payments not live yet: every Buy click still does something useful
+ps.textContent='Card payments open at launch. Getting your free trial key...';
+try{if(!key){key=await trialKey()||'';}
+ps.textContent=key?('Trial key ready — press Play. Paid minutes open at launch.'):('Trial keys are fully claimed today — back tomorrow, or ask in chat.');}catch(e){ps.textContent='Server unreachable — is the API base correct?';}
+return;}
 if(!base||!key){ps.textContent='Set API base and key first.';return;}
 let mins=Math.max(1,Math.min(10000,parseInt(document.getElementById('mins').value||'60',10)));
 ps.textContent='Creating order for '+mins+' min...';
