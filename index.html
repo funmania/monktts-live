@@ -145,7 +145,8 @@ function withExtra(lang,list){let have=new Set(list.map(v=>v.id));let out=list.s
 async function loadVoices(){try{let base=document.getElementById('base').value.trim().replace(/\/$/,'');if(!base)return;let r=await fetch(base+'/v1/voices',{headers:{'Bypass-Tunnel-Reminder':'1'}});if(!r.ok)return;let j=await r.json();VOICECAT=j.voices||{};refreshVoices();}catch(e){}}
 function refreshVoices(){let l=sel.value||'en';let list=(VOICECAT[l]&&VOICECAT[l].length)?VOICECAT[l]:((PERSONAS[l]||[]).map(p=>({id:p[1],name:p[0],gender:p[2]})));if(!/_(f|m)$/.test((list[0]||{}).id||'')&&list.length)list=withExtra(l,list);vsel.innerHTML='';if(!list.length){let o=document.createElement('option');o.value='default';o.textContent='Auto voice';vsel.appendChild(o);return;}list.forEach(v=>{let o=document.createElement('option');o.value=v.id;o.textContent=v.name+' — '+v.gender;vsel.appendChild(o);});}
 function resolveBase(){try{var q=new URLSearchParams(location.search).get('api');var b=document.getElementById('base');if(q){b.value=q;return Promise.resolve();}return fetch('config.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.api_base)b.value=j.api_base;}).catch(()=>{});}catch(e){return Promise.resolve();}}
-resolveBase().then(()=>{loadVoices();checkPayments();});document.getElementById('base').addEventListener('change',()=>{loadVoices();checkPayments();});
+resolveBase().then(()=>{loadVoices();checkPayments();loadKey();});document.getElementById('base').addEventListener('change',()=>{loadVoices();checkPayments();});
+document.getElementById('key').addEventListener('change',function(){saveKey(this.value.trim());});
 var PAYMENTS_UP=false;
 var RZP_READY=false;
 function loadRazorpay(){return new Promise(function(res){if(window.Razorpay){RZP_READY=true;res(true);return;}var s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=function(){RZP_READY=true;res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});}
@@ -177,7 +178,7 @@ while(attempt<2){try{r=await fetch(base+'/v1/speak',{method:'POST',headers:{'Con
 catch(e){attempt++;if(attempt>=2){clearInterval(tick);st.textContent='Server unreachable after retry, trying browser voice...';r=null;break;}st.textContent='Retrying...';}}
 if(r&&r.ok){try{let b=await r.blob();au.src=URL.createObjectURL(b);au.style.display='block';await au.play();let wn=r.headers.get('X-Monk-Warning');done('Played from your server.'+(wn?' Note: '+wn:''));return;}catch(e){done('Audio received but it did not play here — try Chrome.');return;}}
 if(r&&r.status===400){let j=null;try{j=await r.json();}catch(e){}done(j&&j.detail?j.detail:'Not available for this language yet.');return;}
-if(r&&r.status===401){SES="";done('Key missing or wrong — paste your key below, then Play.');return;}
+if(r&&r.status===401){SES="";try{localStorage.removeItem('monk_key');}catch(e){}done('Key missing or wrong — paste your key below, Play.');return;}
 if(r){st.textContent='Server '+r.status+', trying browser voice...';}}
 clearInterval(tick);
 let ok=false;
@@ -231,14 +232,18 @@ var MONK_HOSTS=['https://voice.monkreader.com','https://tts.monkreader.com'];
 async function api(path,opts){opts=opts||{};let bases=[document.getElementById('base').value.trim().replace(/\/$/,'')].filter(Boolean);MONK_HOSTS.forEach(h=>{if(bases.indexOf(h)<0)bases.push(h);});let last={net:true};
 for(let b=0;b<bases.length;b++){for(let a=0;a<2;a++){try{let r=await fetch(bases[b]+path,opts);let txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null;}catch(e){}if(r.ok)return{ok:true,resp:r,json:j,base:bases[b]};last={status:r.status,detail:(j&&j.detail)||txt.slice(0,120)};if(r.status===400||r.status===401||r.status===403||r.status===429)break;}catch(e){last={net:true};await new Promise(r2=>setTimeout(r2,900*(a+1)));}}}
 return{ok:false,err:last};}
+function saveKey(k){try{if(k)localStorage.setItem('monk_key',k);}catch(e){}}
+function loadKey(){try{let k=localStorage.getItem('monk_key');if(k&&!document.getElementById('key').value.trim())document.getElementById('key').value=k;}catch(e){}}
 async function trialKey(){
 let ks=document.getElementById('keystatus');
+let ex=document.getElementById('key').value.trim();
+if(ex)return ex;
 ks.textContent='Issuing your trial key...';
 let r=await api('/v1/keys/trial',{method:'POST',headers:{'X-Client-Id':clientId()}});
 if(!r.ok){ks.textContent=r.err.net?'Still no route to the server — check your connection, then retry.':('Could not issue key: '+(r.err.detail||('server '+r.err.status)));return null;}
 let j=r.json;if(!j||!j.key){ks.textContent='Bad reply from the server — retry.';return null;}
 if(r.base)document.getElementById('base').value=r.base;
-document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';return j.key;}
+document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';saveKey(j.key);return j.key;}
 async function getKeyAndPlay(){
 document.getElementById('play').scrollIntoView({behavior:'smooth'});
 let k=document.getElementById('key').value.trim();
