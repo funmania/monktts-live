@@ -91,6 +91,7 @@ Authorization: Bearer YOUR_KEY
 <p class="muted" id="keyout"></p>
 <div class="row"><input id="mins" type="number" min="1" max="10000" value="60" style="max-width:120px"><button class="btn btnP" onclick="buy()">Buy minutes</button></div>
 <div class="row"><button class="btn btnG" onclick="setSlab(40)">Starter 40 min ~ ₹30</button><button class="btn btnG" onclick="setSlab(200)">Creator 200 min ~ ₹150</button><button class="btn btnG" onclick="setSlab(800)">Studio 800 min ~ ₹600</button></div>
+<p class="muted" id="buybalance"></p>
 <p class="muted" id="paystatus"></p>
 </div>
 </div>
@@ -145,8 +146,13 @@ function withExtra(lang,list){let have=new Set(list.map(v=>v.id));let out=list.s
 async function loadVoices(){try{let base=document.getElementById('base').value.trim().replace(/\/$/,'');if(!base)return;let r=await fetch(base+'/v1/voices',{headers:{'Bypass-Tunnel-Reminder':'1'}});if(!r.ok)return;let j=await r.json();VOICECAT=j.voices||{};refreshVoices();}catch(e){}}
 function refreshVoices(){let l=sel.value||'en';let list=(VOICECAT[l]&&VOICECAT[l].length)?VOICECAT[l]:((PERSONAS[l]||[]).map(p=>({id:p[1],name:p[0],gender:p[2]})));if(!/_(f|m)$/.test((list[0]||{}).id||'')&&list.length)list=withExtra(l,list);vsel.innerHTML='';if(!list.length){let o=document.createElement('option');o.value='default';o.textContent='Auto voice';vsel.appendChild(o);return;}list.forEach(v=>{let o=document.createElement('option');o.value=v.id;o.textContent=v.name+' — '+v.gender;vsel.appendChild(o);});}
 function resolveBase(){try{var q=new URLSearchParams(location.search).get('api');var b=document.getElementById('base');if(q){b.value=q;return Promise.resolve();}return fetch('config.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.api_base)b.value=j.api_base;}).catch(()=>{});}catch(e){return Promise.resolve();}}
-resolveBase().then(()=>{loadVoices();checkPayments();loadKey();});document.getElementById('base').addEventListener('change',()=>{loadVoices();checkPayments();});
-document.getElementById('key').addEventListener('change',function(){saveKey(this.value.trim());});
+resolveBase().then(()=>{loadVoices();checkPayments();loadKey();refreshBuyState();});document.getElementById('base').addEventListener('change',()=>{loadVoices();checkPayments();});
+document.getElementById('key').addEventListener('change',function(){saveKey(this.value.trim());refreshBuyState();});
+async function refreshBuyState(){let bb=document.getElementById('buybalance');if(!bb)return;let base=document.getElementById('base').value.trim().replace(/\/$/,''),key=document.getElementById('key').value.trim();let btn=document.querySelector('button[onclick="buy()"]');
+if(!base||!key){bb.textContent='';if(btn)btn.textContent='Buy minutes';return;}
+try{let r=await fetch(base+'/v1/me',{headers:{'Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'}});if(!r.ok){bb.textContent='';if(btn)btn.textContent='Buy minutes';return;}let j=await r.json();
+bb.textContent='This key (…'+key.slice(-4)+'): '+j.minutes+' min'+(j.quota?' · '+j.quota+' trial calls left':'')+'.';
+if(btn)btn.textContent=j.minutes>0||j.quota>0?('Top up …'+key.slice(-4)):('Buy minutes');}catch(e){}}
 var PAYMENTS_UP=false;
 var RZP_READY=false;
 function loadRazorpay(){return new Promise(function(res){if(window.Razorpay){RZP_READY=true;res(true);return;}var s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=function(){RZP_READY=true;res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});}
@@ -244,7 +250,7 @@ let r=await api('/v1/keys/trial',{method:'POST',headers:{'X-Client-Id':clientId(
 if(!r.ok){ks.textContent=r.err.net?'Still no route to the server — check your connection, then retry.':('Could not issue key: '+(r.err.detail||('server '+r.err.status)));return null;}
 let j=r.json;if(!j||!j.key){ks.textContent='Bad reply from the server — retry.';return null;}
 if(r.base)document.getElementById('base').value=r.base;
-document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';saveKey(j.key);return j.key;}
+document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';saveKey(j.key);refreshBuyState();return j.key;}
 async function getKeyAndPlay(){
 document.getElementById('play').scrollIntoView({behavior:'smooth'});
 let k=document.getElementById('key').value.trim();
