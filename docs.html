@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monk TTS — API Docs</title>
+<style>
+:root{--bg:#0b0d16;--card:#141828;--line:#232842;--txt:#e8eaf4;--mut:#9aa1c0;--acc:#6366f1;--ok:#34d399;--warn:#fbbf24;--err:#f87171;--mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.65 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:40px 0 12px;padding-top:20px;border-top:1px solid var(--line)}
+h3{font-size:15px;margin:22px 0 8px;color:var(--acc)}
+p,li{color:var(--txt)} .mut{color:var(--mut)} code,kbd{font-family:var(--mono);font-size:13px;background:#0e1220;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+pre{background:#0e1220;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.55}
+pre .c{color:#6b7280}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin-right:6px}
+.get{background:#064e3b;color:var(--ok)}.post{background:#1e1b4b;color:#a5b4fc}
+.tag{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:2px 10px;margin-right:6px}
+.nav{position:sticky;top:0;background:rgba(11,13,22,.92);backdrop-filter:blur(8px);padding:10px 0;border-bottom:1px solid var(--line);margin:-32px -20px 20px;padding-left:20px;padding-right:20px}
+.nav a{color:var(--mut);text-decoration:none;font-size:13px;margin-right:14px}.nav a:hover{color:var(--txt)}
+.note{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:10px 14px;margin:14px 0;background:#10142a}
+.err{color:var(--err)} .ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="nav"><a href="/">Try it</a><a href="#quick">Quickstart</a><a href="#ref">Reference</a><a href="#billing">Billing</a><a href="#errors">Errors</a><a href="#sdks">Snippets</a></div>
+<h1>Monk TTS API</h1>
+<p class="mut">Language-only neural text-to-speech. You send text + language, you get broadcast-grade WAV. No model names, no hardware details — just voices.</p>
+<p><span class="tag">Base URL <code>https://voice.monkreader.com</code></span> <span class="tag">Audio <code>16-bit PCM WAV · 44100 Hz · mono</code></span> <span class="tag">Price <code>₹0.75 / minute</code></span></p>
+
+<h2 id="quick">Quickstart</h2>
+<h3>1. Get a free trial key (10 calls, no signup)</h3>
+<pre>curl -X POST https://voice.monkreader.com/v1/keys/trial
+<span class="c"># {"key":"tts_test_...","quota":10} — save it, shown once</span></pre>
+<h3>2. Speak</h3>
+<pre>curl -X POST https://voice.monkreader.com/v1/speak \
+  -H "Authorization: Bearer tts_test_..." \
+  -H "Content-Type: application/json" \
+  -d '{"text":"नमस्ते! यह मेरी आवाज़ है।","lang":"hi","voice":"M4"}' \
+  --output hello.wav</pre>
+<h3>3. List voices for a language</h3>
+<pre>curl https://voice.monkreader.com/v1/voices
+<span class="c"># {"voices":{"hi":[{"id":"M4","name":"Aarav","gender":"male"}, ...], ...}}</span></pre>
+
+<h2>Authentication</h2>
+<p>Every private endpoint takes your key as <code>Authorization: Bearer &lt;key&gt;</code> (or <code>X-API-Key: &lt;key&gt;</code>). Browser pages should exchange the key for a 15-minute token first, so the raw key never sits in page JS:</p>
+<pre>curl -X POST https://voice.monkreader.com/v1/token \
+  -H "Authorization: Bearer tts_live_..."
+<span class="c"># {"token":"...","expires_in":900} — use as Bearer, same as a key</span></pre>
+
+<h2 id="ref">Reference</h2>
+<table>
+<tr><th>Method</th><th>Endpoint</th><th>What it does</th></tr>
+<tr><td><span class="badge get">GET</span></td><td><code>/health</code></td><td>Liveness probe. <code>{"ok":true}</code></td></tr>
+<tr><td><span class="badge get">GET</span></td><td><code>/v1/config</code></td><td>Price + currency + payment availability. Public.</td></tr>
+<tr><td><span class="badge get">GET</span></td><td><code>/v1/languages</code></td><td>All supported language codes. Public.</td></tr>
+<tr><td><span class="badge get">GET</span></td><td><code>/v1/voices</code></td><td>Named voices per language (<code>id</code>, <code>name</code>, <code>gender</code>). Public.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/speak</code></td><td>Synthesize. Body: <code>text</code> (≤3000 chars), <code>lang</code>, <code>voice</code> (optional, default auto). Returns WAV. Spends 1 trial call, or audio minutes off balance.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/keys/trial</code></td><td>Free key: 10 calls, 7-day expiry. 3/day per browser, 20/day per network. Public.</td></tr>
+<tr><td><span class="badge get">GET</span></td><td><code>/v1/me</code></td><td>Quota, minute balance, paid status, expiry, usage. Auth.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/keys/claim</code></td><td>Attach an email. Body: <code>email</code>. Auth.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/keys/rotate</code></td><td>New key, balance moves over, old dies. Returns new key once. Auth.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/keys/revoke</code></td><td>Kill the key now. Orders/history kept. Auth.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/token</code></td><td>Key → 15-min page token. Auth with key.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/pay/order</code></td><td>Create an order. No key needed (guest checkout) — pass one and minutes land on it. Body: <code>minutes</code> (≥2), <code>email</code> (optional). Returns Razorpay <code>order_id</code>.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/pay/verify</code></td><td>Confirm after payment. Body: <code>order_id</code>, <code>razorpay_payment_id</code>, <code>razorpay_signature</code>. Guest orders return a brand-new paid key (<b>shown once</b>); keyed orders credit balance. Exactly-once.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/pay/webhook</code></td><td>Razorpay server callback (<code>payment.captured</code>). Same exactly-once credit. Configure URL in Razorpay dashboard.</td></tr>
+</table>
+
+<h3>Rate limits</h3>
+<p>Keys: 10 req/min (trial) · 60 req/min (paid). Shared visitor IP: 30 req/min. Guest orders: 5/min per network. Trial issuance: 3/day per browser, 20/day per network. <span class="err">429</span> means slow down or come back tomorrow.</p>
+
+<h2 id="billing">Billing</h2>
+<p>₹0.75 per audio minute (₹45/hour), charged per second of audio generated. Minimum purchase 2 minutes (₹1.50) — card networks refuse smaller charges. Minutes never expire on paid keys; trial calls expire with the 7-day key.</p>
+<div class="note"><b>Guest checkout:</b> your users pay without any key. Verify the payment and the API returns a fresh paid key once — store it, that key is their account.</div>
+
+<h2 id="errors">Errors</h2>
+<table>
+<tr><th>Code</th><th>Meaning</th></tr>
+<tr><td><code>400</code></td><td>Bad input — detail says what (language coming soon, minimum purchase, bad email/signature).</td></tr>
+<tr><td><code>401</code></td><td>Key missing or wrong. Rotate or get a new one.</td></tr>
+<tr><td><code>402</code></td><td>Trial over / low balance — buy minutes.</td></tr>
+<tr><td><code>403</code></td><td>Key expired (trials last 7 days).</td></tr>
+<tr><td><code>409</code></td><td>Order already credited — duplicates are free, not double-charged.</td></tr>
+<tr><td><code>410</code></td><td>Order older than 30 min — create a new one.</td></tr>
+<tr><td><code>429</code></td><td>Rate or trial-issuance cap hit.</td></tr>
+<tr><td><code>5xx</code></td><td>Our side — retry once with backoff.</td></tr>
+</table>
+
+<h2 id="sdks">Snippets</h2>
+<h3>Python</h3>
+<pre>import requests
+BASE, KEY = "https://voice.monkreader.com", "tts_live_..."
+r = requests.post(f"{BASE}/v1/speak", headers={"Authorization": f"Bearer {KEY}"},
+    json={"text": "नमस्ते!", "lang": "hi", "voice": "M4"}, timeout=120)
+r.raise_for_status()
+open("hi.wav", "wb").write(r.content)</pre>
+<h3>Buy minutes (guest, Python)</h3>
+<pre><span class="c"># 1. order (no key needed)  2. collect payment via Razorpay Checkout with</span>
+<span class="c">#    order_id  3. verify — response contains the new paid key</span>
+o = requests.post(f"{BASE}/v1/pay/order", json={"minutes": 40, "email": "u@x.com"}).json()
+<span class="c"># ... user pays order_id via checkout.js ...</span>
+v = requests.post(f"{BASE}/v1/pay/verify", json={
+    "order_id": o["order_id"], "razorpay_payment_id": pid,
+    "razorpay_signature": sig}).json()
+print(v["key"])  <span class="c"># tts_live_...  SAVE IT — shown once</span></pre>
+<h3>JavaScript (browser, keyless-safe with tokens)</h3>
+<pre>const t = await (await fetch(BASE + "/v1/token",
+  {method: "POST", headers: {Authorization: "Bearer " + KEY}})).json();
+const wav = await fetch(BASE + "/v1/speak", {method: "POST",
+  headers: {"Content-Type": "application/json", Authorization: "Bearer " + t.token},
+  body: JSON.stringify({text, lang: "hi"})}).then(r =&gt; r.blob());</pre>
+
+<h2>Support</h2>
+<p class="mut">Something off? Talk to us in chat with your key's last 4 characters and the order ID if it's about money. Trial keys: free forever, 10 calls each.</p>
+</div>
+</body>
+</html>
