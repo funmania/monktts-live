@@ -68,6 +68,8 @@ th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase;lett
 <tr><td><span class="badge post">POST</span></td><td><code>/v1/pay/order</code></td><td>Create an order. No key needed (guest checkout) — pass one and minutes land on it. Body: <code>minutes</code> (≥2), <code>email</code> (optional). Returns Razorpay <code>order_id</code>.</td></tr>
 <tr><td><span class="badge post">POST</span></td><td><code>/v1/pay/verify</code></td><td>Confirm after payment. Body: <code>order_id</code>, <code>razorpay_payment_id</code>, <code>razorpay_signature</code>. Guest orders return a brand-new paid key (<b>shown once</b>); keyed orders credit balance. Exactly-once.</td></tr>
 <tr><td><span class="badge post">POST</span></td><td><code>/v1/pay/webhook</code></td><td>Razorpay server callback (<code>payment.captured</code>). Same exactly-once credit. Configure URL in Razorpay dashboard.</td></tr>
+<tr><td><span class="badge post">POST</span></td><td><code>/v1/admin/refund</code></td><td>Reverse an order (admin). Provider refund first, minutes clawed back, ledger kept. Body: <code>order_id</code>.</td></tr>
+<tr><td><span class="badge get">GET</span></td><td><code>/v1/status</code></td><td>Uptime, build, payment mode. Public.</td></tr>
 </table>
 
 <h3>Rate limits</h3>
