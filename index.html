@@ -258,15 +258,15 @@ try{if(!key){key=await trialKey()||'';}
 ps.textContent=key?('Trial key ready — press Play. Paid minutes open at launch.'):('Trial keys are fully claimed today — back tomorrow, or ask in chat.');}catch(e){ps.textContent='Server unreachable — is the API base correct?';}
 return;}
 if(!base){base=MONK_HOSTS[0];document.getElementById('base').value=base;}
-if(!key){ps.textContent='Creating your key first...';key=await trialKey()||'';
-if(!key){ps.textContent='Trial keys are fully claimed today — back tomorrow, or ask in chat.';return;}
-flashKey();}
 function flashKey(){try{let k=document.getElementById('key');k.scrollIntoView({behavior:'smooth',block:'center'});k.style.transition='box-shadow .3s';k.style.boxShadow='0 0 0 3px #4f46e5';setTimeout(()=>{k.style.boxShadow='none';},2500);}catch(e){}}
 let mins=Math.max(1,Math.min(10000,parseInt(document.getElementById('mins').value||'60',10)));
 if(mins*0.75<1){ps.textContent='Minimum purchase is 2 minutes (₹1.50) — card networks reject smaller charges.';return;}
 ps.textContent='Creating order for '+mins+' min...';
 try{
-let r=await fetch(base+'/v1/pay/order',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({minutes:mins})});
+let oh={'Content-Type':'application/json','Bypass-Tunnel-Reminder':'1'};
+if(key)oh['Authorization']='Bearer '+key;
+let ob={minutes:mins};let em=(document.getElementById('email').value||'').trim();if(em)ob.email=em;
+let r=await fetch(base+'/v1/pay/order',{method:'POST',headers:oh,body:JSON.stringify(ob)});
 let o=await r.json();if(!r.ok){ps.textContent=(r.status===503||/not live/i.test(o.detail||''))?'Card payments open at launch — trial keys work now.':('Order failed: '+(o.detail||r.status));return;}
 if(!o.live){ // demo mode until Razorpay keys are set on the server
 let v=await fetch(base+'/v1/pay/verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({order_id:o.order_id,payment_id:'mock_'+Date.now()})});
@@ -279,8 +279,10 @@ try{rz=new Razorpay({key:o.razorpay_key_id,amount:o.amount_paise,currency:'INR',
 name:'Monk TTS',description:mins+' minutes of voice',theme:{color:'#4f46e5'},
 modal:{ondismiss:function(){ps.textContent='Payment window closed — no charge made.';}},
 handler:async function(resp){ps.textContent='Confirming payment...';let v=null,vo=null;
-for(let i=0;i<2;i++){try{v=await fetch(base+'/v1/pay/verify',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key,'Bypass-Tunnel-Reminder':'1'},body:JSON.stringify({order_id:o.order_id,payment_id:resp.razorpay_payment_id,signature:resp.razorpay_signature})});vo=await v.json();break;}catch(e){await new Promise(r2=>setTimeout(r2,1500));}}
-if(v&&v.ok){ps.textContent='Paid. Balance: '+vo.minutes+' min. Your key is highlighted below — save it.';flashKey();}else{ps.textContent='Paid at Razorpay, confirmation stuck — order '+o.order_id+'. Tap Check usage; if minutes did not grow, tell us the order id.';}}});}catch(e){ps.textContent='Payment setup failed — update your browser, then Buy again.';return;}
+let vh={'Content-Type':'application/json','Bypass-Tunnel-Reminder':'1'};
+if(key)vh['Authorization']='Bearer '+key;
+for(let i=0;i<2;i++){try{v=await fetch(base+'/v1/pay/verify',{method:'POST',headers:vh,body:JSON.stringify({order_id:o.order_id,payment_id:resp.razorpay_payment_id,signature:resp.razorpay_signature})});vo=await v.json();break;}catch(e){await new Promise(r2=>setTimeout(r2,1500));}}
+if(v&&v.ok){if(vo.key){key=vo.key;document.getElementById('key').value=key;saveKey(key);ps.textContent='Paid. Balance: '+vo.minutes+' min. Key created — highlighted below, save it.';}else{ps.textContent='Paid. Balance: '+vo.minutes+' min.';}flashKey();}else{ps.textContent='Paid at Razorpay, confirmation stuck — order '+o.order_id+'. Tap Check usage; if minutes did not grow, tell us the order id.';}}});}catch(e){ps.textContent='Payment setup failed — update your browser, then Buy again.';return;}
 rz.on('payment.failed',function(re){let d=(((re||{}).error||{}).description)||'';ps.textContent='Payment failed'+(d?(': '+d):' — try another method. No charge made.');});
 try{rz.open();ps.textContent='Complete payment in the Razorpay window...';}catch(e){ps.textContent='Payment window was blocked — allow popups for this site, then Buy again.';}
 }catch(e){ps.textContent=(e&&e.name==='SyntaxError')?'Server gave a bad reply — retry in a few seconds.':'Payment error — check connection and key, then retry.';}}
