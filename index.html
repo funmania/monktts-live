@@ -178,6 +178,7 @@ while(attempt<2){try{r=await fetch(base+'/v1/speak',{method:'POST',headers:{'Con
 catch(e){attempt++;if(attempt>=2){clearInterval(tick);st.textContent='Server unreachable after retry, trying browser voice...';r=null;break;}st.textContent='Retrying...';}}
 if(r&&r.ok){try{let b=await r.blob();au.src=URL.createObjectURL(b);au.style.display='block';await au.play();let wn=r.headers.get('X-Monk-Warning');done('Played from your server.'+(wn?' Note: '+wn:''));return;}catch(e){done('Audio received but it did not play here — try Chrome.');return;}}
 if(r&&r.status===400){let j=null;try{j=await r.json();}catch(e){}done(j&&j.detail?j.detail:'Not available for this language yet.');return;}
+if(r&&r.status===402){done('Free calls over — Buy minutes below to keep going. Keys stay yours forever.');try{document.getElementById('paystatus').scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}return;}
 if(r&&r.status===401){SES="";try{localStorage.removeItem('monk_key');}catch(e){}done('Key missing or wrong — paste your key below, Play.');return;}
 if(r){st.textContent='Server '+r.status+', trying browser voice...';}}
 clearInterval(tick);
