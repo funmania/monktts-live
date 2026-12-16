@@ -224,13 +224,18 @@ try{let r=await fetch(base+'/v1/keys/rotate',{method:'POST',headers:{'Authorizat
 if(!r.ok){mo.textContent='Could not rotate: '+(j.detail||r.status);return;}
 document.getElementById('key').value=j.key;SES='';mo.textContent='New key issued (ends …'+j.key.slice(-4)+'). Saved? Old key is dead.';}catch(e){mo.textContent='Server unreachable.';}}
 function clientId(){try{let c=localStorage.getItem('monk_client_id');if(!c||!/^[A-Za-z0-9_-]{8,64}$/.test(c)){c='c'+Math.random().toString(36).slice(2,14)+Date.now().toString(36);localStorage.setItem('monk_client_id',c);}return c;}catch(e){return '';}}
+var MONK_HOSTS=['https://voice.monkreader.com','https://tts.monkreader.com'];
+async function api(path,opts){opts=opts||{};let bases=[document.getElementById('base').value.trim().replace(/\/$/,'')].filter(Boolean);MONK_HOSTS.forEach(h=>{if(bases.indexOf(h)<0)bases.push(h);});let last={net:true};
+for(let b=0;b<bases.length;b++){for(let a=0;a<2;a++){try{let r=await fetch(bases[b]+path,opts);let txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null;}catch(e){}if(r.ok)return{ok:true,resp:r,json:j,base:bases[b]};last={status:r.status,detail:(j&&j.detail)||txt.slice(0,120)};if(r.status===400||r.status===401||r.status===403||r.status===429)break;}catch(e){last={net:true};await new Promise(r2=>setTimeout(r2,900*(a+1)));}}}
+return{ok:false,err:last};}
 async function trialKey(){
-let base=document.getElementById('base').value.trim().replace(/\/$/,''),ks=document.getElementById('keystatus');
-if(!base){ks.textContent='Waiting for server address...';return null;}
+let ks=document.getElementById('keystatus');
 ks.textContent='Issuing your trial key...';
-try{let r=await fetch(base+'/v1/keys/trial',{method:'POST',headers:{'X-Client-Id':clientId()}});let j=await r.json();
-if(!r.ok){ks.textContent='Could not issue key: '+(j.detail||r.status);return null;}
-document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';return j.key;}catch(e){ks.textContent='Server unreachable. Try again in a bit.';return null;}}
+let r=await api('/v1/keys/trial',{method:'POST',headers:{'X-Client-Id':clientId()}});
+if(!r.ok){ks.textContent=r.err.net?'Still no route to the server — check your connection, then retry.':('Could not issue key: '+(r.err.detail||('server '+r.err.status)));return null;}
+let j=r.json;if(!j||!j.key){ks.textContent='Bad reply from the server — retry.';return null;}
+if(r.base)document.getElementById('base').value=r.base;
+document.getElementById('key').value=j.key;ks.textContent='Key ready — 10 free calls. Press Play.';return j.key;}
 async function getKeyAndPlay(){
 document.getElementById('play').scrollIntoView({behavior:'smooth'});
 let k=document.getElementById('key').value.trim();
